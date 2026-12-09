@@ -6,7 +6,6 @@ import codes.atomys.advr.config.Configuration;
 import codes.atomys.advr.utils.TextUtils;
 import codes.atomys.advr.utils.Utils;
 import com.google.common.collect.Lists;
-import com.mojang.renderpearl.api.pipeline.RenderPipeline;
 import java.util.ArrayList;
 import java.util.Collections;
 import java.util.List;
@@ -19,7 +18,7 @@ import net.minecraft.advancements.DisplayInfo;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.StringSplitter;
 import net.minecraft.client.gui.GuiGraphicsExtractor;
-import net.minecraft.client.renderer.RenderPipelines;
+import net.minecraft.client.gui.GuiPipeline;
 import net.minecraft.locale.Language;
 import net.minecraft.network.chat.Component;
 import net.minecraft.network.chat.ComponentUtils;
@@ -71,7 +70,7 @@ public class AdvancementReloadedWidget {
   private List<ReloadedCriterionProgress> steps;
   private final int x;
   private final int y;
-  private final RenderPipeline renderTypeGui = RenderPipelines.GUI_TEXTURED;
+  private final GuiPipeline renderTypeGui = GuiPipeline.TEXTURED;
 
   /**
    * The constructor for the AdvancementReloadedWidget class.

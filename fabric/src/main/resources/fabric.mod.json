@@ -24,9 +24,9 @@
     ]
   },
   "depends": {
-    "fabricloader": ">=0.19.5",
-    "minecraft": ">=26.3 <27",
-    "cloth-config": ">=26.3.158"
+    "fabricloader": ">=0.20.1",
+    "minecraft": ">=26.4 <27",
+    "cloth-config": ">=26.4.162"
   },
   "recommends": {
     "modmenu": ">=17.0.0-alpha.1"

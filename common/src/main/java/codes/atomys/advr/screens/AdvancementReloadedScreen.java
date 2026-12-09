@@ -10,7 +10,6 @@ import codes.atomys.advr.utils.Memory;
 import codes.atomys.advr.utils.Utils;
 import com.google.common.collect.Maps;
 import com.mojang.blaze3d.platform.InputConstants;
-import com.mojang.renderpearl.api.pipeline.RenderPipeline;
 import java.util.ArrayList;
 import java.util.Comparator;
 import java.util.List;
@@ -22,6 +21,7 @@ import net.minecraft.advancements.AdvancementNode;
 import net.minecraft.advancements.AdvancementTree;
 import net.minecraft.advancements.DisplayInfo;
 import net.minecraft.client.gui.GuiGraphicsExtractor;
+import net.minecraft.client.gui.GuiPipeline;
 import net.minecraft.client.gui.components.EditBox;
 import net.minecraft.client.gui.components.Renderable;
 import net.minecraft.client.gui.components.SpriteIconButton;
@@ -30,7 +30,6 @@ import net.minecraft.client.input.KeyEvent;
 import net.minecraft.client.input.MouseButtonEvent;
 import net.minecraft.client.multiplayer.ClientAdvancements;
 import net.minecraft.client.multiplayer.ClientPacketListener;
-import net.minecraft.client.renderer.RenderPipelines;
 import net.minecraft.client.renderer.texture.MissingTextureAtlasSprite;
 import net.minecraft.core.ClientAsset;
 import net.minecraft.network.chat.Component;
@@ -89,7 +88,7 @@ public class AdvancementReloadedScreen extends Screen implements ClientAdvanceme
   private List<ClickableRegion> clickableRegions;
   private int scrollOffset = 0;
   private int contentHeight = 0;
-  private final RenderPipeline renderTypeGui = RenderPipelines.GUI_TEXTURED;
+  private final GuiPipeline renderTypeGui = GuiPipeline.TEXTURED;
   private EditBox searchBox;
   private String searchText = "";
   private boolean isSearching = false;
@@ -498,7 +497,7 @@ public class AdvancementReloadedScreen extends Screen implements ClientAdvanceme
    * Renders the screen.
    * <p>
    * This method renders the background, calls the superclass's
-   * {@link Screen#extractRenderState(GuiGraphicsExtractor, int, int, float)} method, and then renders
+   * {@link Screen#extractRenderState(GuiGraphicsExtractor)} method, and then renders
    * the advancement tree, window, widget tooltip, and advancement criteria.
    * </p>
    * <p>
@@ -511,13 +510,12 @@ public class AdvancementReloadedScreen extends Screen implements ClientAdvanceme
    * and the widget tooltip and advancement criteria are rendered below it.
    * </p>
    *
-   * @param context the GUI graphics
-   * @param mouseX  the mouse X-coordinate
-   * @param mouseY  the mouse Y-coordinate
-   * @param delta   the time elapsed since the last frame
+   * @param context the GUI graphics, which also carries the mouse position
    */
   @Override
-  public void extractRenderState(final GuiGraphicsExtractor context, final int mouseX, final int mouseY, final float delta) {
+  public void extractRenderState(final GuiGraphicsExtractor context) {
+    final int mouseX = context.mouseX();
+    final int mouseY = context.mouseY();
     final int headerOffset = Configuration.headerHeight + 1; // 1 are the separator pixels
 
     context.nextStratum();
@@ -529,24 +527,21 @@ public class AdvancementReloadedScreen extends Screen implements ClientAdvanceme
     context.nextStratum();
     this.renderWindow(context, 0, headerOffset);
     context.nextStratum();
-    this.renderRenderable(context, mouseX, mouseY, delta);
+    this.renderRenderable(context);
   }
 
   /**
    * Renders all renderable components on the screen.
    * <p>
    * This method iterates over all the renderable components and invokes their
-   * render method with the given graphics context and mouse coordinates.
+   * render method with the given graphics context.
    * </p>
    *
    * @param context the graphics context used for rendering
-   * @param mouseX  the x-coordinate of the mouse
-   * @param mouseY  the y-coordinate of the mouse
-   * @param delta   the time elapsed since the last frame
    */
-  public void renderRenderable(final GuiGraphicsExtractor context, final int mouseX, final int mouseY, final float delta) {
+  public void renderRenderable(final GuiGraphicsExtractor context) {
     for (final Renderable renderable : this.renderables) {
-      renderable.extractRenderState(context, mouseX, mouseY, delta);
+      renderable.extractRenderState(context);
     }
   }
 
@@ -567,15 +562,12 @@ public class AdvancementReloadedScreen extends Screen implements ClientAdvanceme
    * </p>
    *
    * @param context the GUI graphics
-   * @param mouseX  the mouse X-coordinate
-   * @param mouseY  the mouse Y-coordinate
-   * @param delta   the time elapsed since the last frame
    */
   @Override
-  public void extractBackground(final GuiGraphicsExtractor context, final int mouseX, final int mouseY, final float delta) {
+  public void extractBackground(final GuiGraphicsExtractor context) {
     switch (Configuration.backgroundStyle) {
       case Configuration.BackgroundStyle.TRANSPARENT:
-        super.extractBackground(context, mouseX, mouseY, delta);
+        super.extractBackground(context);
         break;
       case Configuration.BackgroundStyle.BLACK:
         context.fill(0, 0, width, height, CommonColors.BLACK);
@@ -637,7 +629,7 @@ public class AdvancementReloadedScreen extends Screen implements ClientAdvanceme
    * Draws the advancement criteria for the currently selected widget.
    *
    * <p>
-   * This method is called by {@link #extractRenderState(GuiGraphicsExtractor, int, int, float)} and
+   * This method is called by {@link #extractRenderState(GuiGraphicsExtractor)} and
    * is responsible for rendering the advancement criteria for the currently
    * selected widget. It first checks if the sidebar is visible and if the
    * criteria width is greater than 0. If not, it returns immediately.
@@ -874,15 +866,9 @@ public class AdvancementReloadedScreen extends Screen implements ClientAdvanceme
     // Enable blending
     // RenderSystem.setShaderColor(1.0F, 1.0F, 1.0F, alpha);
 
-    // Bind and draw header texture
-    context.blit(this.renderTypeGui, Screen.INWORLD_HEADER_SEPARATOR, 0,
-        Configuration.headerHeight - 1, 0.0F, 0.0F,
-        width, 2, 32, 2);
-
-    // Bind and draw footer texture
-    context.blit(this.renderTypeGui, Screen.INWORLD_FOOTER_SEPARATOR, 0,
-        height - Configuration.footerHeight - 1, 0.0F,
-        0.0F, width, 2, 32, 2);
+    // The header separator is drawn 2 pixels above the given header bottom
+    Screen.extractListSeparators(context, 0, Configuration.headerHeight + 1,
+        height - Configuration.footerHeight - 1, width, 2, true);
 
     // Reset shader color to avoid affecting subsequent draws
     // RenderSystem.setShaderColor(1.0F, 1.0F, 1.0F, 1.0F);
@@ -1065,7 +1051,7 @@ public class AdvancementReloadedScreen extends Screen implements ClientAdvanceme
       return;
     final int max = this.contentHeight - (height - Configuration.headerHeight
         - Configuration.footerHeight);
-    this.scrollOffset = Mth.clamp(value, 0, max);
+    this.scrollOffset = Math.clamp(value, 0, max);
   }
 
   /**

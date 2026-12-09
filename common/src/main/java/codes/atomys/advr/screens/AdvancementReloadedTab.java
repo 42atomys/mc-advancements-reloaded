@@ -4,7 +4,6 @@ import codes.atomys.advr.ReloadedWidgetType;
 import codes.atomys.advr.TabPlacement;
 import codes.atomys.advr.config.Configuration;
 import com.google.common.collect.Maps;
-import com.mojang.renderpearl.api.pipeline.RenderPipeline;
 import java.util.Iterator;
 import java.util.Map;
 import java.util.Optional;
@@ -14,7 +13,7 @@ import net.minecraft.advancements.AdvancementType;
 import net.minecraft.advancements.DisplayInfo;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.GuiGraphicsExtractor;
-import net.minecraft.client.renderer.RenderPipelines;
+import net.minecraft.client.gui.GuiPipeline;
 import net.minecraft.network.chat.Component;
 import net.minecraft.util.Mth;
 import net.minecraft.world.item.ItemStackTemplate;
@@ -77,7 +76,7 @@ public class AdvancementReloadedTab {
   private boolean initialized;
   private int tab_x;
   private int tab_y;
-  private final RenderPipeline renderTypeGui = RenderPipelines.GUI_TEXTURED;
+  private final GuiPipeline renderTypeGui = GuiPipeline.TEXTURED;
 
   /**
    * Creates a new instance of the {@link AdvancementReloadedTab} class.
@@ -415,9 +414,9 @@ public class AdvancementReloadedTab {
     }
 
     if (rendered) {
-      this.alpha = Mth.clamp(this.alpha + 0.02F, 0.0F, 0.3F);
+      this.alpha = Math.clamp(this.alpha + 0.02F, 0.0F, 0.3F);
     } else {
-      this.alpha = Mth.clamp(this.alpha - 0.04F, 0.0F, 1.0F);
+      this.alpha = Math.clamp(this.alpha - 0.04F, 0.0F, 1.0F);
     }
   }
 
@@ -526,12 +525,12 @@ public class AdvancementReloadedTab {
   public void move(final double offsetX, final double offsetY) {
     final int maxWidth = this.getWidth();
     if (this.maxPanX - this.minPanX > maxWidth - 8) {
-      this.originX = Mth.clamp(this.originX + offsetX, (double) (-(this.maxPanX - maxWidth + 8)), 8D);
+      this.originX = Math.clamp(this.originX + offsetX, (double) (-(this.maxPanX - maxWidth + 8)), 8D);
     }
 
     final int maxHeight = this.getHeight();
     if (this.maxPanY - this.minPanY > maxHeight - 16) {
-      this.originY = Mth.clamp(this.originY + offsetY, (double) (-(this.maxPanY - maxHeight + 16)), 16D);
+      this.originY = Math.clamp(this.originY + offsetY, (double) (-(this.maxPanY - maxHeight + 16)), 16D);
     }
 
   }
