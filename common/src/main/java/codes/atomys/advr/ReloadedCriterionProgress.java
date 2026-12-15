@@ -4,8 +4,10 @@ import codes.atomys.advr.config.Configuration;
 import codes.atomys.advr.utils.Utils;
 import com.google.common.collect.Lists;
 import java.util.List;
+import java.util.Locale;
+import java.util.Set;
+import java.util.concurrent.ConcurrentHashMap;
 import java.util.stream.Collectors;
-import net.minecraft.IdentifierException;
 import net.minecraft.advancements.Advancement;
 import net.minecraft.advancements.AdvancementNode;
 import net.minecraft.advancements.AdvancementProgress;
@@ -20,6 +22,9 @@ import net.minecraft.util.CommonColors;
  * and to get the title and color of the criterion progress.
  */
 public class ReloadedCriterionProgress {
+  // Widgets rebuild their criteria on every progress update.
+  private static final Set<String> WARNED_CRITERION_NAMES = ConcurrentHashMap.newKeySet();
+
   private final AdvancementNode advancementNode;
   private final AdvancementProgress progress;
   private Identifier criterion;
@@ -252,37 +257,47 @@ public class ReloadedCriterionProgress {
   }
 
   /**
-   * Safely creates a ResourceLocation from the given string.
+   * Builds an identifier from a criterion name.
    * <p>
-   * Attempts to parse the provided string into a valid ResourceLocation. If
-   * the parsing fails due to invalid characters, an error is logged, and the
-   * string is sanitized by replacing invalid characters with underscores.
-   * A "ghost" ResourceLocation is then created with the sanitized string using
-   * the "minecraft" namespace.
+   * Criterion names are free-form strings, so a name that is not a valid
+   * identifier is turned into one: the namespace is the text before the first
+   * colon and the path the text after the last one, which keeps
+   * {@code autumnity:autumnity:maple_forest} translatable as
+   * {@code autumnity:maple_forest}. Any remaining invalid character becomes an
+   * underscore.
    * </p>
    *
-   * @param str the string to parse into a ResourceLocation
-   * @return a valid ResourceLocation object
+   * @param name the criterion name
+   * @return an identifier for the criterion name
    */
-  private static Identifier sanitizeResourceLocationString(String str) {
-    str = str.toLowerCase(); // Force lowercase
-
-    try {
-      return Identifier.parse(str);
-    } catch (final IdentifierException e) {
-      Utils.LOGGER.error("Failed to parse criterion name: {}, trying to initial a ghost criterion", str);
-
-      for (int i = 0; i < str.length(); i++) {
-        if (!Identifier.validPathChar(str.charAt(i))) {
-          // Replace invalid char by an underscore
-          str = str.substring(0, i) + "_" + str.substring(i + 1);
-        }
-      }
-
-      Utils.LOGGER.warn(
-          "Criterion name sanitized to: minecraft:{}. If you are the developer, please follow the minecraft naming convention (Non [a-z0-9/._-] character in path of location).",
-          str);
-      return Identifier.fromNamespaceAndPath("minecraft", str);
+  private static Identifier sanitizeResourceLocationString(final String name) {
+    final String lowerName = name.toLowerCase(Locale.ROOT);
+    final Identifier parsed = Identifier.tryParse(lowerName);
+    if (parsed != null) {
+      return parsed;
     }
+
+    final int firstSeparator = lowerName.indexOf(Identifier.NAMESPACE_SEPARATOR);
+    final String namespace = firstSeparator < 0 ? Identifier.DEFAULT_NAMESPACE
+        : replaceInvalidChars(lowerName.substring(0, firstSeparator), true);
+    final String path = replaceInvalidChars(
+        lowerName.substring(lowerName.lastIndexOf(Identifier.NAMESPACE_SEPARATOR) + 1), false);
+
+    final Identifier sanitized = Identifier.fromNamespaceAndPath(
+        namespace.isEmpty() ? Identifier.DEFAULT_NAMESPACE : namespace, path);
+    if (WARNED_CRITERION_NAMES.add(name)) {
+      Utils.LOGGER.warn("Criterion name `{}` is not a valid identifier, displaying it as `{}`", name, sanitized);
+    }
+    return sanitized;
+  }
+
+  private static String replaceInvalidChars(final String value, final boolean namespace) {
+    final StringBuilder builder = new StringBuilder(value.length());
+    for (int i = 0; i < value.length(); i++) {
+      final char c = value.charAt(i);
+      final boolean valid = Identifier.validPathChar(c) && !(namespace && c == '/');
+      builder.append(valid ? c : '_');
+    }
+    return builder.toString();
   }
 }
