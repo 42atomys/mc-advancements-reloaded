@@ -13,13 +13,16 @@ import net.minecraft.client.gui.screens.Screen;
  * Minecraft 26.2 removed {@code Minecraft.setScreen(Screen)} in favour of
  * {@code Minecraft.setScreenAndShow(Screen)}, while 26.1.x exposes
  * {@code setScreen(Screen)} (26.1.2 ships both). The method is resolved once via
- * {@link Compat}, preferring the newer name.
+ * {@link Compat}, preferring {@code setScreen}: on 26.1.2
+ * {@code setScreenAndShow} also renders a frame right away, and the keybind
+ * redirect sends every screen opened by a key through here, so the inventory
+ * would get that extra frame and flicker with screen animation mods.
  * </p>
  */
 public final class ScreenCompat {
 
   private static final MethodHandle SET_SCREEN = Compat.method(
-      Minecraft.class, MethodType.methodType(void.class, Screen.class), "setScreenAndShow", "setScreen");
+      Minecraft.class, MethodType.methodType(void.class, Screen.class), "setScreen", "setScreenAndShow");
 
   private ScreenCompat() {
     throw new UnsupportedOperationException("Utility class");
